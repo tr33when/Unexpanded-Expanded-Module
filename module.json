@@ -1,0 +1,28 @@
+{
+  "id": "unexpanded-expanded-module",
+  "title": "Unexpanded Expanded Module",
+  "description": "UE One Piece rules for dnd5e in one module: Willpower, Haki and Devil Fruit DCs with a Devil Fruit tab; every Spirit Surge with a picker; and the Devilforged class with its own tab. Replaces ueop-willpower, ueop-spirit-surges and ueop-devilforged.",
+  "version": "1.0.0",
+  "authors": [{ "name": "ngutri01" }],
+  "compatibility": { "minimum": "12", "verified": "13" },
+  "relationships": {
+    "systems": [{ "id": "dnd5e", "type": "system", "compatibility": { "minimum": "4.0.0" } }],
+    "recommends": [
+      { "id": "tidy5e-sheet", "type": "module", "reason": "Adds the Willpower card and the Devil Fruit and Devilforged tabs to Tidy 5e sheets." },
+      { "id": "lib-wrapper", "type": "module", "reason": "Shares actor roll data cleanly with other modules." }
+    ],
+    "conflicts": [
+      { "id": "ueop-willpower", "type": "module", "reason": "Already included in this module." },
+      { "id": "ueop-spirit-surges", "type": "module", "reason": "Already included in this module." },
+      { "id": "ueop-devilforged", "type": "module", "reason": "Already included in this module." }
+    ]
+  },
+  "esmodules": ["scripts/main.js"],
+  "styles": ["styles/willpower.css", "styles/spirit-surges.css", "styles/devilforged.css"],
+  "packs": [
+    { "name": "spirit-surges", "label": "Spirit Surges (UEOP)", "path": "packs/spirit-surges", "type": "Item", "system": "dnd5e", "ownership": { "PLAYER": "OBSERVER", "ASSISTANT": "OWNER" } },
+    { "name": "devilforged", "label": "Devilforged (UEOP)", "path": "packs/devilforged", "type": "Item", "system": "dnd5e", "ownership": { "PLAYER": "OBSERVER", "ASSISTANT": "OWNER" } }
+  ],
+  "packFolders": [{ "name": "UE One Piece", "sorting": "a", "color": "#5a2a2a", "packs": ["spirit-surges", "devilforged"] }],
+  "languages": []
+}

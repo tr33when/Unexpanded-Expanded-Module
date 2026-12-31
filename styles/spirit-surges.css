@@ -1,0 +1,56 @@
+/* UEOP Spirit Surges */
+
+/* Button on the Willpower card */
+.ueop-surge-open { position: relative; cursor: pointer; }
+.ueop-surge-open .ueop-surge-badge {
+  position: absolute; top: -4px; right: -6px; min-width: 14px; height: 14px; padding: 0 3px;
+  border-radius: 7px; background: #8b1e1e; color: #fff; font-size: 9px; line-height: 14px; text-align: center; font-weight: bold;
+}
+.ueop-willpower .ueop-scaling .ueop-surge-open { margin-left: 0.25rem; }
+
+/* Picker */
+.ueop-surge-picker .window-content { padding: 0; overflow: hidden; }
+.ueop-surge-body { display: flex; flex-direction: column; height: 100%; gap: 0.4rem; padding: 0.5rem 0.75rem; }
+.ueop-surge-head { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.ueop-surge-head label { margin-left: auto; display: flex; align-items: center; gap: 0.4rem; }
+.ueop-surge-head select { width: auto; }
+.ueop-surge-tabs { display: flex; gap: 0.25rem; flex-wrap: wrap; }
+.ueop-surge-tabs button { flex: 1; white-space: nowrap; font-size: 0.85em; padding: 0.2rem 0.4rem; }
+.ueop-surge-tabs button.active { background: #5a2a2a; color: #fff; border-color: #5a2a2a; }
+.ueop-surge-tabs .ueop-count { opacity: 0.75; font-size: 0.85em; margin-left: 0.15rem; }
+.ueop-surge-filter { display: flex; gap: 0.75rem; align-items: center; }
+.ueop-surge-filter input[type=search] { flex: 1; }
+.ueop-surge-filter label { display: flex; align-items: center; gap: 0.3rem; white-space: nowrap; }
+.ueop-king { display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.5rem; border-radius: 4px;
+  background: rgba(120, 90, 20, 0.12); font-size: 0.9em; }
+.ueop-king.yes { background: rgba(40, 120, 40, 0.14); }
+.ueop-king span { flex: 1; }
+.ueop-king button { flex: 0 0 auto; width: auto; padding: 0 0.5rem; }
+.ueop-surge-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
+.ueop-surge-row { display: flex; gap: 0.6rem; align-items: center; padding: 0.4rem 0.2rem; border-bottom: 1px solid rgba(0, 0, 0, 0.12); }
+.ueop-surge-row img { width: 36px; height: 36px; border: none; flex: 0 0 36px; border-radius: 4px; }
+.ueop-surge-row.locked { opacity: 0.6; }
+.ueop-surge-row button { flex: 0 0 auto; width: auto; padding: 0 0.6rem; }
+.ueop-surge-main { flex: 1; min-width: 0; }
+.ueop-surge-name { font-weight: bold; cursor: pointer; }
+.ueop-surge-meta, .ueop-surge-reqs { display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; font-size: 0.8em; opacity: 0.85; }
+.ueop-surge-reqs { margin-top: 0.15rem; }
+.ueop-req.good { color: #2e7d32; }
+.ueop-req.bad { color: #b02020; }
+.ueop-req.dm { color: #9a6b00; }
+.ueop-rarity { font-weight: bold; }
+.ueop-rarity.r-common { color: #777; }
+.ueop-rarity.r-uncommon { color: #2e7d32; }
+.ueop-rarity.r-rare { color: #1f5fbf; }
+.ueop-rarity.r-veryRare { color: #7b2fbf; }
+.ueop-rarity.r-legendary { color: #c06a00; }
+.ueop-rarity.r-variable, .ueop-rarity.r-fruit { color: #a02060; }
+.ueop-empty { padding: 1rem; text-align: center; opacity: 0.7; }
+.ueop-history { font-size: 0.85em; }
+.ueop-history summary { cursor: pointer; font-weight: bold; }
+.ueop-history ol { margin: 0.25rem 0 0; max-height: 9rem; overflow-y: auto; }
+.ueop-history li span { opacity: 0.7; }
+
+/* Chat card */
+.ueop-surge-chat h3 { margin: 0 0 0.25rem; border-bottom: 1px solid currentColor; }
+.ueop-surge-chat .ueop-surge-tag { display: inline-block; font-size: 0.8em; opacity: 0.8; }
