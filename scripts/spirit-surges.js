@@ -20,6 +20,7 @@
 import { ID, addApi, settingsReady } from "./shared.js";
 
 const MOD = "ueop-spirit-surges";   // where characters and items keep this data
+const HAKI = "ueop-willpower";   // where willpower.js keeps its data on characters
 const PACK = `${ID}.spirit-surges`;
 
 const RARITIES = ["common", "uncommon", "rare", "veryRare", "legendary"];
