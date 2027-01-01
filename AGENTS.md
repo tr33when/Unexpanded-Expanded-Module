@@ -18,6 +18,7 @@ Every agent reads this file first. Then open only the rules file the job needs: 
 | `packs/` | Two compiled LevelDB compendiums: `spirit-surges` and `devilforged` |
 | `docs/rules/` | The game rules. Start at `docs/rules/README.md` |
 | `docs/rules-to-code.md` | Which rule lives where in the code, and where the two disagree |
+| `.github/workflows/release.yml` | Publishes the install files when a version tag is pushed |
 
 ## Rules of the game
 
