@@ -370,7 +370,7 @@ Hooks.once("setup", () => {
         data.df = { willpower: w.willpower, dc: w.dfDC, attack: w.dfAttack, half: w.half, quarter: w.quarter,
           charges: f.value, chargesMax: f.max };
         if (f.zoan) {
-          const z = zoanData(actor);
+          const z = zoanScaling(actor, f.rarity);
           data.df.beast = { hp: z.hp, cr: z.cr, prof: z.beastProf, dice: z.dice, damage: z.damage || "0", damageSmall: z.damageSmall || "0" };
         }
       }
@@ -1468,20 +1468,29 @@ const usesInputs = (form, z, dis) => `
     <input type="number" data-zoan-max="${form}Max" value="${z[`${form}MaxCustom`] ?? ""}" placeholder="${z.prof}" min="0" step="1" ${dis}>
     uses</span>`;
 
+/** Beast Form numbers for the actor's level and the fruit's rarity. Roll data uses this, so it must not look through tokens. */
+function zoanScaling(actor, rarity) {
+  const level = Math.min(Math.max(actorLevel(actor) || 1, 1), 20);
+  const scale = ZOAN_SCALING[rarity] ?? null;
+  const dice = BEAST_DICE[level - 1];
+  return {
+    level, scale, dice,
+    hp: scale ? scale.hp * level : 0,
+    cr: BEAST_CR[level - 1], beastProf: BEAST_PROF[level - 1],
+    damage: scale ? `${dice}d${scale.die}` : "", damageSmall: scale ? `${dice}d${scale.small}` : ""
+  };
+}
+
 /** Everything the tab shows for a Zoan: scaling numbers, linked beast, uses. */
 function zoanData(actor) {
   const f = fruitData(actor);
   const z = actor.getFlag(MOD, "zoan") ?? {};
-  const level = Math.min(Math.max(actorLevel(actor) || 1, 1), 20);
-  const scale = ZOAN_SCALING[f.rarity] ?? null;
+  const scaling = zoanScaling(actor, f.rarity);
+  const { level } = scaling;
   const prof = Number(actor.system.attributes?.prof) || 2;
-  const dice = BEAST_DICE[level - 1];
   return {
-    zoan: f.zoan, rarity: f.rarity, level, scale, prof,
+    zoan: f.zoan, rarity: f.rarity, ...scaling, prof,
     beastUuid: z.beast ?? null,
-    hp: scale ? scale.hp * level : 0,
-    cr: BEAST_CR[level - 1], beastProf: BEAST_PROF[level - 1], dice,
-    damage: scale ? `${dice}d${scale.die}` : "", damageSmall: scale ? `${dice}d${scale.small}` : "",
     beastHours: Math.ceil(level / 2), hybridMinutes: level,
     // Uses per day default to the proficiency bonus; a number typed on the tab overrides it.
     beastMax: usesMax(z.beastMax, prof), hybridMax: usesMax(z.hybridMax, prof),
