@@ -2,7 +2,9 @@
   "id": "unexpanded-expanded-module",
   "title": "Unexpanded Expanded Module",
   "description": "UE One Piece rules for dnd5e in one module: Willpower, Haki and Devil Fruit DCs with a Devil Fruit tab; every Spirit Surge with a picker; and the Devilforged class with its own tab. Replaces ueop-willpower, ueop-spirit-surges and ueop-devilforged.",
-  "version": "1.0.4",
+  "version": "1.0.5",
+  "manifest": "https://github.com/tr33when/Unexpanded-Expanded-Module/releases/latest/download/module.json",
+  "download": "https://github.com/tr33when/Unexpanded-Expanded-Module/releases/latest/download/module.zip",
   "authors": [{ "name": "ngutri01" }],
   "compatibility": { "minimum": "12", "verified": "13" },
   "relationships": {
