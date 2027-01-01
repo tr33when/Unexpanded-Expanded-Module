@@ -947,9 +947,11 @@ function infusionPlan(w, d, actor, item) {
 
 const INFUSION_FLAG = "infusion";
 let syncing = new Set();
+const syncAgain = new Set();   // characters whose tab or scores changed while their sync was running
 /** Make each linked weapon's infusion enchantment match the tab. */
 async function syncInfusions(actor) {
-  if (!actor?.isOwner || actor.type !== "character" || syncing.has(actor.uuid)) return;
+  if (!actor?.isOwner || actor.type !== "character") return;
+  if (syncing.has(actor.uuid)) { syncAgain.add(actor.uuid); return; }
   syncing.add(actor.uuid);
   try {
     const d = devilforgedData(actor);
@@ -979,6 +981,7 @@ async function syncInfusions(actor) {
     console.error(`${MOD} | could not apply infusions for ${actor.name}`, err);
   } finally {
     syncing.delete(actor.uuid);
+    if (syncAgain.delete(actor.uuid)) syncInfusions(actor);
   }
 }
 
@@ -1007,6 +1010,44 @@ Hooks.once("ready", () => {
   if (game.users.activeGM?.isSelf === false || !game.user.isGM) return;
   for (const a of game.actors.filter(a => a.type === "character" && a.flags?.[MOD]?.weapons)) syncInfusions(a);
 });
+
+/* Effects and items can change a character's totals without an actor update: beasts and weapons follow those too. */
+
+const beastNumbers = new Map();   // character uuid -> the save DC and attack its beasts were last prepared with
+function currentNumbers(actor) {
+  if (!classItem(actor)) return "";
+  const d = devilforgedData(actor);
+  return `${d.dc}/${d.attack}`;
+}
+Hooks.once("ready", () => {
+  for (const a of game.actors.filter(a => a.type === "character")) beastNumbers.set(a.uuid, currentNumbers(a));
+});
+Hooks.on("createActor", actor => {
+  if (actor.type === "character") beastNumbers.set(actor.uuid, currentNumbers(actor));
+});
+
+const followUps = new Map();   // character uuid -> { mine }, waiting for the timer below
+/** Foundry recalculates the character only after these events' hooks, so look at the totals a moment later. */
+function followTotals(actor, userId) {
+  if (actor?.type !== "character") return;
+  const uuid = actor.uuid;
+  const mine = userId === game.user.id;
+  const waiting = followUps.get(uuid);
+  if (waiting) { waiting.mine ||= mine; return; }
+  const entry = { mine };
+  followUps.set(uuid, entry);
+  setTimeout(() => {
+    followUps.delete(uuid);
+    if (entry.mine) syncInfusions(actor);
+    if (beastNumbers.get(uuid) !== currentNumbers(actor)) refreshBeasts(actor);
+  }, 50);
+}
+// The user id is the last argument of each of these hooks.
+for (const h of ["createActiveEffect", "updateActiveEffect", "deleteActiveEffect"]) Hooks.on(h, (effect, ...args) => {
+  if (effect.getFlag(MOD, INFUSION_FLAG)) return;   // written by syncInfusions: don't loop
+  followTotals(effect.parent instanceof Item ? effect.parent.parent : effect.parent, args.at(-1));
+});
+for (const h of ["createItem", "updateItem", "deleteItem"]) Hooks.on(h, (item, ...args) => followTotals(item.parent, args.at(-1)));
 
 /* ------------------------------------------------------------------ */
 /*  Stat blocks and Bloodline Beasts                                  */
@@ -1086,6 +1127,7 @@ Hooks.on("dnd5e.postBuildAttackRollConfig", (process, config) => {
 
 /** Re-prepare a trainer's Bloodline Beasts so their DCs follow the trainer's INT and level. */
 function refreshBeasts(owner) {
+  beastNumbers.set(owner.uuid, currentNumbers(owner));
   for (const b of game.actors.filter(a => a.getFlag(MOD, "bloodline")?.owner === owner.uuid)) {
     b.reset();
     if (b.sheet?.rendered) b.sheet.render(false);
