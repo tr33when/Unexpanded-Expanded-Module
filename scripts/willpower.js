@@ -2980,4 +2980,10 @@ Hooks.once("ready", () => {
   for (const actor of game.actors ?? []) {
     try { actor.reset?.(); } catch { /* ignore */ }
   }
+  // Unlinked tokens have their own copy of the actor, on every scene. Linked ones use the sidebar actor.
+  for (const scene of game.scenes ?? []) {
+    for (const doc of scene.tokens) {
+      try { if (!doc.actorLink) doc.actor?.reset?.(); } catch { /* ignore */ }
+    }
+  }
 });
