@@ -11,8 +11,9 @@
  *   - A Spirit Surge button on the Willpower card opens a picker that filters by the event's rarity,
  *     checks prerequisites (level, Qualities of a King, earlier surges, Devil Fruit type and rarity,
  *     class, spellcasting) and adds the surge to the sheet.
- *   - Taking a surge removes the feature it replaces, raises the fruit's rarity for an Evolution,
- *     switches on Devil Recharge, and adds Hybrid Form Options through Active Effects.
+ *   - Taking a surge removes the feature it replaces and adds Hybrid Form Options through Active Effects.
+ *   - Evolutions are only text: the player changes the fruit's rarity by hand on the Devil Fruit tab.
+ *   - Devil Recharge works while its feat is on the sheet (see fruitData in willpower.js).
  *   - Amateur (Common) surges upgrade automatically at character level 5.
  *   - Effects marked "Willpower 10+" / "Willpower 16+" switch on when Willpower reaches that score.
  */
@@ -206,6 +207,27 @@ async function choose(title, label, options, hint = "") {
   });
 }
 
+const STRENGTHEN_MAX = 20;
+
+/**
+ * An ability score without temporary forms, buffs or equipment: the saved score plus the numeric
+ * increases from the character's feats, which include earlier surges.
+ */
+function permanentScore(actor, ability) {
+  const key = `system.abilities.${ability}.value`;
+  let score = Number(actor._source?.system?.abilities?.[ability]?.value) || 0;
+  for (const item of actor.items) {
+    if (item.type !== "feat") continue;
+    for (const effect of item.effects) {
+      if (effect.disabled || !effect.transfer || effect.type === "enchantment") continue;
+      for (const c of effect.changes) {
+        if (c.key === key && Number(c.mode) === 2 && Number.isFinite(Number(c.value))) score += Number(c.value);
+      }
+    }
+  }
+  return score;
+}
+
 /** Ask for the choices some surges need, and turn them into an Active Effect on the new item. */
 async function surgeChoices(actor, entry, data) {
   const name = norm(entry.name);
@@ -213,14 +235,26 @@ async function surgeChoices(actor, entry, data) {
   const abilityOpts = Object.entries(ABILITIES).map(([value, label]) => ({ value, label }));
   if (name === "strengthen self") {
     const mode = hakiApi() ? game.settings.get(ID, "mode") : "level";
-    const opts = [...abilityOpts.map(o => ({ value: o.value, label: `${o.label} (+2, max 20)` }))];
+    const gains = {};
+    const opts = [];
+    for (const { value, label } of abilityOpts) {
+      const score = permanentScore(actor, value);
+      const gain = Math.min(2, STRENGTHEN_MAX - score);
+      if (gain <= 0) continue;
+      gains[value] = gain;
+      opts.push({ value, label: `${label} (${score} → ${score + gain}, max ${STRENGTHEN_MAX})` });
+    }
     if (mode === "surge") opts.push({ value: "willpower", label: "Willpower (+2, max 20)" });
+    if (!opts.length) {
+      ui.notifications.warn("Every ability score is already 20 or higher, so Strengthen Self can't raise any of them.");
+      return false;
+    }
     const pick = await choose(entry.name, "Increase", opts,
       mode === "surge" ? "" : "Willpower follows character level in this world, so it can't be raised by a surge.");
     if (!pick) return false;
     data.effects.push(pick === "willpower"
       ? eff("Willpower +2", [{ key: `flags.${HAKI}.base`, mode: 2, value: "2" }])
-      : eff(`${ABILITIES[pick]} +2`, [{ key: `system.abilities.${pick}.value`, mode: 2, value: "2" }]));
+      : eff(`${ABILITIES[pick]} +${gains[pick]}`, [{ key: `system.abilities.${pick}.value`, mode: 2, value: String(gains[pick]) }]));
     foundry.utils.setProperty(data, `flags.${MOD}.choice`, pick);
   } else if (name === "brutal training") {
     const pick = await choose(entry.name, "Ability", abilityOpts.filter(o => ["str", "dex", "con"].includes(o.value)));
@@ -264,7 +298,7 @@ async function takeSurge(actor, entry, eventRarity) {
   return created;
 }
 
-/** After a surge lands on a sheet (picker or drag & drop): replacements, fruit changes, history, chat. */
+/** After a surge lands on a sheet (picker or drag & drop): replacements, history, chat. */
 async function afterCreate(item, options) {
   const actor = item.parent;
   const f = sf(item);
@@ -284,23 +318,6 @@ async function afterCreate(item, options) {
     gone.forEach(i => replaced.add(i.name));
     await actor.setFlag(MOD, "replaced", [...replaced]);
     notes.push(`Replaces ${gone.map(i => i.name).join(", ")}.`);
-  }
-
-  const n = norm(item.name);
-  const fr = fruit(actor);
-  if (hakiApi() && fr?.type && (n === "paramecia/logia evolution" || n === "zoan evolution")) {
-    const next = n === "zoan evolution"
-      ? { uncommon: "veryRare", rare: "veryRare", veryRare: "legendary" }[fr.rarity]
-      : { uncommon: "rare", rare: "veryRare", veryRare: "legendary" }[fr.rarity];
-    if (next) {
-      await actor.update({ [`flags.${HAKI}.fruit.rarity`]: next });
-      notes.push(`${fr.name || "Devil Fruit"} is now ${RARITY_LABEL[next]}.`);
-      await item.setFlag(MOD, "fruitRarity", { from: fr.rarity, to: next });
-    }
-  }
-  if (hakiApi() && n === "devil recharge" && fr?.canRecharge && !fr.devilRecharge) {
-    await actor.update({ [`flags.${HAKI}.fruit.devilRecharge`]: true });
-    notes.push("Devil Recharge is switched on on the Devil Fruit tab.");
   }
 
   if (!options?.[MOD]?.upgrade) {
@@ -340,8 +357,6 @@ Hooks.on("deleteItem", async (item, options, userId) => {
   const history = [...(actor.getFlag(MOD, "history") ?? [])];
   const at = history.findLastIndex(h => h.itemId === item.id || norm(h.name) === norm(item.name));
   if (at >= 0) { history.splice(at, 1); await actor.setFlag(MOD, "history", history); }
-  const fr = sf(item).fruitRarity;
-  if (fr) ui.notifications.info(`${item.name} removed. The Devil Fruit's rarity was left at ${RARITY_LABEL[fr.to]}; change it on the Devil Fruit tab if needed.`);
   INDEX && pickerFor(actor)?.render();
 });
 

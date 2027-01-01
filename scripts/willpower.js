@@ -15,7 +15,9 @@
  *   Type, rarity and charges. Charges by rarity: Uncommon 5, Rare 9, Very Rare 13, Legendary 17,
  *   refilled on a long rest. Zoans: Ancient Zoan (Very Rare) 9 and Mythical Zoan (Legendary) 13.
  *   Paramecia and Logia of any rarity, and Ancient/Mythical Zoans, can add extra charges on the tab.
- *   Devil Recharge (any type): each Hit Die spent either heals or restores 1 charge (the player chooses). Items on the tab are flagged flags.ueop-willpower.devilFruit; their
+ *   Devil Recharge (any type, needs the "Devil Recharge" feat on the sheet): each Hit Die spent either
+ *   heals or restores 1 charge (the player chooses).
+ *   Items on the tab are flagged flags.ueop-willpower.devilFruit; their
  *   save DCs and attacks use the Devil Fruit DC / attack instead of spellcasting, and using one
  *   spends its charge cost (default: spell level for spells, 0 for features).
  *
@@ -111,11 +113,11 @@ export function fruitData(actor) {
   const stored = f.charges ?? null;
   const value = stored === null || stored === "" || !Number.isFinite(Number(stored))
     ? max : Math.min(Math.max(Number(stored), 0), max);
-  // Devil Recharge: characters with any fruit type (NPCs don't get it).
-  const canRecharge = actor.type === "character" && !!(f.type ?? "").trim();
+  // Devil Recharge: characters with any fruit type and the feat on their sheet (NPCs don't get it).
+  const devilRecharge = actor.type === "character" && !!(f.type ?? "").trim()
+    && actor.items.some(i => i.type === "feat" && i.name.trim().toLowerCase() === "devil recharge");
   return { name: f.name ?? "", type: f.type ?? "", rarity, rarityLabel: info?.label ?? "",
-    canRecharge, devilRecharge: canRecharge && !!f.devilRecharge,
-    zoan: isZoan(f.type), base, canExtra, extra, bonus, max, value, npcMax };
+    devilRecharge, zoan: isZoan(f.type), base, canExtra, extra, bonus, max, value, npcMax };
 }
 
 /** Actor types that get a Devil Fruit tab. */
@@ -642,14 +644,20 @@ function buildPanel(actor, editable) {
   return el;
 }
 
+/** The bonus window. Its fields hold the actor's own stored values: active effects are added on top of those again after saving. */
 async function openConfig(actor) {
   const w = willpowerData(actor);
+  const stored = k => Number(actor._source.flags?.[MOD]?.[k]) || 0;
+  const effectNote = (name, total) => {
+    const diff = total - stored(name);
+    return diff ? `<p class="hint">${fmt(diff)} from active effects (added automatically)</p>` : "";
+  };
   const baseField = w.mode === "surge"
     ? `<div class="form-group"><label>Willpower (Spirit Surge variant)</label>
-         <input type="number" name="base" value="${w.base}" min="0" max="${MAX}" step="1"></div>`
+         <input type="number" name="base" value="${stored("base")}" min="0" max="${MAX}" step="1">${effectNote("base", w.base)}</div>`
     : `<p>Willpower is ${actor.type === "npc" ? "the NPC's level, set on the Devil Fruit tab" : "your character level"} (${w.willpower}) and can't be boosted.</p>`;
-  const field = (name, label, value) => `<div class="form-group"><label>${label}</label>
-      <input type="number" name="${name}" value="${value}" step="1"></div>`;
+  const field = (name, label, total) => `<div class="form-group"><label>${label}</label>
+      <input type="number" name="${name}" value="${stored(name)}" step="1">${effectNote(name, total)}</div>`;
   const content = `${baseField}
     <p><strong>Spirit Surge bonuses</strong></p>
     ${field("hakiDcBonus", "Haki save DC bonus", w.bonus.hakiDC)}
@@ -830,9 +838,7 @@ function fruitTabHTML(actor, editable, state, { tidy = false } = {}) {
       <input type="text" class="ueop-df-name" data-field="name" value="${esc(f.name)}" placeholder="Devil Fruit name" ${dis}>
       <div class="ueop-df-fields">
         <label><span>Type</span><select data-field="type" ${dis}>${typeOpts}</select></label>
-        <label><span>Rarity</span><select data-field="rarity" ${dis}>${rarityOpts}</select></label>${extraField}${npcMaxField}${f.canRecharge ? `
-        <label class="ueop-df-check" data-tooltip="When you spend a Hit Die, choose to heal or regain 1 Devil Fruit charge (not both)">
-          <input type="checkbox" data-field="devilRecharge" ${f.devilRecharge ? "checked" : ""} ${dis}> Devil Recharge</label>` : ""}
+        <label><span>Rarity</span><select data-field="rarity" ${dis}>${rarityOpts}</select></label>${extraField}${npcMaxField}
       </div>
       <div class="ueop-df-stats">
         <div class="ueop-df-stat ueop-df-charges" data-tooltip="${esc(chargeTip)}">
@@ -1209,8 +1215,6 @@ function wireFruitTab(el, actor, editable, state) {
     if (field === "charges") {
       const max = fruitData(actor).max;
       update[`flags.${MOD}.fruit.charges`] = Math.min(Math.max(Math.round(Number(input.value) || 0), 0), max);
-    } else if (field === "devilRecharge") {
-      update[`flags.${MOD}.fruit.devilRecharge`] = input.checked;
     } else if (field === "extraCharges") {
       const before = fruitData(actor);
       const extra = Math.max(Math.round(Number(input.value) || 0), 0);

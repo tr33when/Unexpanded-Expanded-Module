@@ -230,7 +230,6 @@
 .ueop-hybrid .ueop-hy-count.over { color: #c33; font-weight: bold; }
 .ueop-hybrid .ueop-hy-boosts { display: flex; gap: 0.75rem; }
 .ueop-hybrid .ueop-hy-boosts input { width: 3.5rem; }
-.ueop-df-fields .ueop-df-check { flex-direction: row; align-items: center; gap: 0.35rem; min-width: 0; align-self: flex-end; padding-bottom: 0.3rem; }
 
 /* ---------- Point Forms ---------- */
 .ueop-points { display: flex; flex-direction: column; gap: 0.4rem; }
