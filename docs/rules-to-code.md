@@ -10,8 +10,8 @@ Where each rule is implemented, and where the code and the rules disagree. Rule 
 | Devil Fruit type, rarity and charges | `encyclopedia/ch1-devil-fruit-creation.md` | `willpower.js`: `RARITIES`, `ZOAN_RARITIES`, `fruitData`, `spendCharges` |
 | Zoan Beast, Hybrid and Human Forms | `encyclopedia/ch1-devil-fruit-creation.md` (Zoan Rules) | `willpower.js`: `ZOAN_SCALING`, `BEAST_*`, `zoanData`, `enterBeastForm`, `enterHybridForm`, `applyHumanForm` |
 | Hybrid Point Form | `handbook/ch4-devil-fruit-advancement.md` | `willpower.js`: `pointForms`, `shiftPointForm` |
-| Devil Recharge | `handbook/ch4-devil-fruit-advancement.md` | `willpower.js`: `askHitDieUse`, `spendHitDiceForCharges` |
-| Spirit Surges: all 155 advancements in Chapter 4 | both `handbook/ch4-*.md` files | compendium `spirit-surges`; `spirit-surges.js`: `eligibility`, `takeSurge` |
+| Devil Recharge | `handbook/ch4-devil-fruit-advancement.md` | `willpower.js`: `fruitData` (checks for the feat), `askHitDieUse`, `spendHitDiceForCharges` |
+| Spirit Surges: all 155 advancements in Chapter 4 | both `handbook/ch4-*.md` files | compendium `spirit-surges`; `spirit-surges.js`: `eligibility`, `takeSurge`, `surgeChoices` (Strengthen Self stops at 20, Brutal Training at 26) |
 | Devilforged class and its six Devilsmith styles | `handbook/ch3-classes/04-devilforged.md` | compendium `devilforged`; `devilforged.js`: `devilforgedData`, `infusionPlan`, `buildBloodlineBeast` |
 
 Many surges are only text plus uses or effects on the item. An entry in the compendium doesn't mean every sentence of it is automated.
@@ -25,7 +25,8 @@ Backgrounds, feats, races, every class except Devilforged, the armory, the marke
 | Topic | Rules | Code | Why |
 |---|---|---|---|
 | Maximum Devil Fruit charges | Grow with character level (Paramecia 2 to 20, Logia 2 to 18) | Set by rarity: 5, 9, 13, 17. Ancient Zoan 9, Mythical Zoan 13. Extra charges can be typed in | The owner asked for charges by rarity |
-| Devil Recharge | Paramecia or Logia only | The tab offers it for any fruit type | Opened to every type in a later version, after starting as Paramecia and Logia only |
+| Devil Recharge | Paramecia or Logia only | The feat works for any fruit type once it is on the sheet. The picker offers it only to Paramecia and Logia | Opened to every type in a later version, after starting as Paramecia and Logia only |
+| Paramecia/Logia Evolution and Zoan Evolution | Raise the fruit's rarity | Only add the text. The player changes the rarity by hand on the Devil Fruit tab | The owner asked for it |
 | "Daily at dawn" | Charges and form uses return at dawn | They return on a long rest | The closest thing the sheet has |
 
 ## Open questions: ask the owner before changing
