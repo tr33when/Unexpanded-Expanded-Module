@@ -8,7 +8,7 @@ Where each rule is implemented, and where the code and the rules disagree. Rule 
 |---|---|---|
 | Willpower, Haki DC, Devil Fruit DC and attack | `handbook/ch4-spirit-surges-and-haki.md`, `encyclopedia/ch1-devil-fruit-creation.md` (Step 3) | `willpower.js`: `willpowerData` |
 | Devil Fruit type, rarity and charges | `encyclopedia/ch1-devil-fruit-creation.md` | `willpower.js`: `RARITIES`, `ZOAN_RARITIES`, `fruitData`, `spendCharges` |
-| Zoan Beast, Hybrid and Human Forms | `encyclopedia/ch1-devil-fruit-creation.md` (Zoan Rules) | `willpower.js`: `ZOAN_SCALING`, `BEAST_*`, `zoanData`, `enterBeastForm`, `enterHybridForm`, `applyHumanForm` |
+| Zoan Beast, Hybrid and Human Forms | `encyclopedia/ch1-devil-fruit-creation.md` (Zoan Rules) | `willpower.js`: `ZOAN_SCALING`, `BEAST_*`, `zoanScaling`, `zoanData`, `enterBeastForm`, `enterHybridForm`, `applyHumanForm` |
 | Hybrid Point Form | `handbook/ch4-devil-fruit-advancement.md` | `willpower.js`: `pointForms`, `shiftPointForm` |
 | Devil Recharge | `handbook/ch4-devil-fruit-advancement.md` | `willpower.js`: `fruitData` (checks for the feat), `askHitDieUse`, `spendHitDiceForCharges` |
 | Spirit Surges: all 155 advancements in Chapter 4 | both `handbook/ch4-*.md` files | compendium `spirit-surges`; `spirit-surges.js`: `eligibility`, `takeSurge`, `surgeChoices` (Strengthen Self stops at 20, Brutal Training at 26) |
