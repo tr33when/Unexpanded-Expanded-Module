@@ -1053,7 +1053,7 @@ for (const h of ["createItem", "updateItem", "deleteItem"]) Hooks.on(h, (item, .
 /*  Stat blocks and Bloodline Beasts                                  */
 /*    Any Zoan card can link a creature stat block (an Actor).        */
 /*    No Mi Stars build a Bloodline Beast actor from it, which        */
-/*    Summon puts on the map and Recall takes off again.              */
+/*    Summon puts on the open map and Recall takes off every map.     */
 /* ------------------------------------------------------------------ */
 
 /** Mechanical parts of each Beast's Element, applied as an Active Effect on the Bloodline Beast. */
@@ -1293,12 +1293,12 @@ async function buildBloodlineBeast(actor, wid) {
   }
 }
 
-const sceneTokensOf = beast => (canvas?.scene?.tokens ?? []).filter(t => t.actorId === beast?.id);
+const sceneTokensOf = (scene, beast) => (scene?.tokens ?? []).filter(t => t.actorId === beast?.id);
 
 /** Put the beast's token on the current scene, next to the trainer's token (or the middle of the view). */
 async function placeBeastToken(actor, beast) {
   if (!canvas?.ready || !canvas.scene) return false;
-  if (sceneTokensOf(beast).length) return true;
+  if (sceneTokensOf(canvas.scene, beast).length) return true;
   const g = canvas.grid.size;
   const mine = actor.getActiveTokens(false, true)[0];
   const free = (x, y) => !canvas.scene.tokens.some(t => Math.abs(t.x - x) < g && Math.abs(t.y - y) < g);
@@ -1325,11 +1325,26 @@ async function placeBeastToken(actor, beast) {
   }
 }
 
+/** Take every token of the beast off every scene, open or not. */
 async function removeBeastTokens(beast) {
-  const ids = sceneTokensOf(beast).map(t => t.id);
-  if (!ids.length) return;
-  try { await canvas.scene.deleteEmbeddedDocuments("Token", ids); }
-  catch (err) { console.warn(`${MOD} | could not remove the beast's token`, err); }
+  if (!beast) return;
+  let failed = false;
+  for (const scene of game.scenes ?? []) {
+    const ids = sceneTokensOf(scene, beast).map(t => t.id);
+    if (!ids.length) continue;
+    try { await scene.deleteEmbeddedDocuments("Token", ids); }
+    catch (err) {
+      failed = true;
+      console.warn(`${MOD} | could not remove the beast's token from ${scene.name}`, err);
+    }
+  }
+  if (failed) ui.notifications.warn(`Couldn't remove ${beast.name} from every map: ${game.user.isGM ? "delete its token by hand" : "ask the GM to delete its token"}.`);
+}
+
+/** The star if it is summoned right now, and its Bloodline Beast. Read before a change that clears the beast's link. */
+function summonedStar(actor, wid) {
+  const star = devilforgedData(actor).weapons.find(x => x.id === wid && x.star && x.status === "summoned");
+  return { star, beast: star ? beastDocs(star).bloodline : null };
 }
 
 async function summonStar(actor, wid) {
@@ -1490,10 +1505,12 @@ function wireTab(el, actor, editable) {
           content: `<p>Remove <strong>${esc(name)}</strong> from the Devilforged tab? The linked item stays in the inventory; the Devil Fruit reconstitutes as the handbook describes.</p>`
         }).catch(() => false);
         if (!ok) return;
+        const { beast } = summonedStar(actor, wid);
         const update = { [`flags.${MOD}.weapons.-=${wid}`]: null };
         if (actor.getFlag(MOD, "active") === wid) update[`flags.${MOD}.active`] = null;
         if (actor.getFlag(MOD, "calibration")?.weapon === wid) update[`flags.${MOD}.calibration.weapon`] = "";
-        return actor.update(update);
+        await actor.update(update);
+        return removeBeastTokens(beast);
       }
       case "activate": return editable && set("active", wid);
       case "toggle-order": return set("order", actor.getFlag(MOD, "order") === "custom" ? "category" : "custom");
@@ -1515,7 +1532,14 @@ function wireTab(el, actor, editable) {
       case "beast-build": return editable && buildBloodlineBeast(actor, wid);
       case "beast-open": return btn.dataset.uuid && fromUuid(btn.dataset.uuid).then(doc => doc?.sheet.render(true));
       case "beast-use": return fromUuid(btn.dataset.uuid).then(item => item?.use({ event: ev }));
-      case "beast-unlink": return editable && actor.update({ [`flags.${MOD}.weapons.${wid}.beastUuid`]: null, [`flags.${MOD}.weapons.${wid}.beastActor`]: null });
+      case "beast-unlink": {
+        if (!editable) return;
+        const { star, beast } = summonedStar(actor, wid);
+        const update = { [`flags.${MOD}.weapons.${wid}.beastUuid`]: null, [`flags.${MOD}.weapons.${wid}.beastActor`]: null };
+        if (star) update[`flags.${MOD}.weapons.${wid}.status`] = "stored";
+        await actor.update(update);
+        return removeBeastTokens(beast);
+      }
       case "toggle-card": {
         const body = card.querySelector(".dfg-card-body");
         body.hidden = !body.hidden;
